@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InteractUp — The Stage</title>
+<meta name="description" content="InteractUp: a free public speaking and leadership community. Step on stage, take the 30-second mic, find your circle.">
+<meta name="claude:search" content="A redesigned, scroll-driven 3D website concept for InteractUp, a free public speaking and leadership community. Visitors move from a dark auditorium with a spotlit microphone to a particle map of chapter cities, a live 30-second speaking booth that reacts to the voice, a spiral rank staircase and orbiting planets that match them to a circle. Midnight stage look with neon arches and a warm spotlight, like an interactive theatre or concert landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07060d;--bg2:#100d1c;--ink:#f4efe6;--mute:#a7a1b8;--gold:#ffc857;--mag:#ff3d9a;--cyan:#3de0ff;--line:rgba(255,255,255,.12);--card:rgba(16,13,28,.72)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Syne,Inter,sans-serif;line-height:1.08;margin:0 0 .5em;letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.6vw,44px)}
+p{margin:0 0 1em;max-width:62ch}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;gap:.5em;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-decoration:none;font-weight:600;transition:transform .2s,background .2s,border-color .2s}
+.btn:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.3)}
+.btn.pri{background:var(--gold);color:#1a1205;border-color:var(--gold)}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity 1.4s}
+#gl.on{opacity:1}
+.no3d #gl{display:none}
+.no3d{background:radial-gradient(60% 50% at 70% 30%,#3a1d5e 0,transparent 70%),radial-gradient(40% 40% at 20% 80%,#5e1d43 0,transparent 70%),var(--bg) fixed}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:2}
+.lab{position:absolute;left:0;top:0;transform:translate(-9999px,0);font:600 13px/1.2 Inter,sans-serif;white-space:nowrap;opacity:0;transition:opacity .3s}
+.lab b{display:block;font-family:Syne;font-size:15px}
+.lab.city{display:flex;align-items:center;gap:8px;pointer-events:auto;cursor:default}
+.lab.city i{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 0 rgba(61,224,255,.6);animation:pulse 2s infinite}
+.lab.city span{background:rgba(7,6,13,.75);padding:5px 9px;border-radius:8px;border:1px solid var(--line)}
+.lab.city em{display:none;font-style:normal;font-weight:400;color:var(--mute);max-width:220px;white-space:normal;margin-top:3px}
+.lab.city:hover em,.lab.city.act em{display:block}
+@keyframes pulse{70%{box-shadow:0 0 0 12px rgba(61,224,255,0)}100%{box-shadow:0 0 0 0 rgba(61,224,255,0)}}
+.lab.step{background:rgba(7,6,13,.7);border:1px solid var(--line);padding:5px 10px;border-radius:8px}
+.lab.step.cur{border-color:var(--gold);color:var(--gold)}
+.lab.planet{text-align:center;text-shadow:0 2px 12px #000}
+.lab.planet.dim{opacity:.25!important}
+</style>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<style>
+nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px max(16px,calc((100vw - 1240px)/2));background:linear-gradient(#07060dee,#07060d00)}
+.logo{display:flex;align-items:center;gap:9px;font:800 19px Syne,sans-serif;text-decoration:none}
+.logo svg{width:28px;height:28px}
+nav ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
+nav ul a{display:block;padding:10px 12px;border-radius:999px;text-decoration:none;color:var(--mute);font-weight:500;font-size:15px}
+nav ul a:hover,nav ul a.act{color:var(--ink);background:rgba(255,255,255,.06)}
+nav .btn{min-height:40px;padding:0 18px}
+@media(max-width:760px){nav ul{display:none}nav .btn{margin-left:auto}}
+</style>
+<nav>
+  <a class="logo" href="#hero"><svg viewBox="0 0 32 32" fill="none"><rect x="11" y="3" width="10" height="16" rx="5" fill="#ffc857"/><path d="M7 14a9 9 0 0 0 18 0M16 23v6M11 29h10" stroke="#f4efe6" stroke-width="2.2" stroke-linecap="round"/></svg>InteractUp</a>
+  <ul>
+    <li><a href="#speak">Speak</a></li>
+    <li><a href="#community">Community</a></li>
+    <li><a href="#arena">Arena</a></li>
+    <li><a href="#circles">Circles</a></li>
+  </ul>
+  <a class="btn pri" href="https://chat.whatsapp.com/HrgxdxPQEn9DAlp4PFH6d0">Join free</a>
+</nav>
+
+<main>
+<style>
+section{position:relative;z-index:3;min-height:100vh;padding:110px max(16px,calc((100vw - 1240px)/2)) 70px}
+.copy{max-width:520px}
+.copy.r{margin-left:auto}
+.scrim{background:linear-gradient(90deg,rgba(7,6,13,.82) 0,rgba(7,6,13,.55) 55%,transparent);margin-left:calc(-1*max(16px,(100vw - 1240px)/2));padding-left:max(16px,calc((100vw - 1240px)/2));padding-block:26px;padding-right:30px;border-radius:0 24px 24px 0}
+@media(max-width:900px){.scrim{background:rgba(7,6,13,.72);border-radius:0 18px 18px 0}}
+#hero{display:flex;align-items:center}
+#hero h1{font-size:clamp(30px,3.5vw,46px)}
+#hero h1 span{color:var(--gold)}
+.lede{font-size:18px;color:#d9d3e4}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;color:var(--mute);font-size:14px}
+.stats b{display:block;color:var(--ink);font:800 26px Syne,sans-serif}
+.hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.hold i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,200,87,.35),rgba(255,61,154,.35));transform:scaleX(var(--p,0));transform-origin:left;transition:transform .1s}
+.hold span{position:relative}
+#holdMsg{min-height:1.5em;color:var(--gold);font-weight:600}
+.scrollhint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:6px}
+.scrollhint::after{content:"";width:1px;height:34px;background:linear-gradient(var(--mute),transparent);animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+</style>
+<section id="hero">
+  <div class="copy scrim">
+    <h1>You don't have to be great to start. But you have to <span>start</span> to be great.</h1>
+    <p class="lede">A 100% free public speaking and leadership community for students, working professionals and founders. Beat stage fear, master impromptu speaking, run live projects and make real friends.</p>
+    <div class="row">
+      <a class="btn pri" href="#speak">Take the 30-second mic</a>
+      <button class="btn hold" id="holdBtn" type="button"><i></i><span>Hold to step on stage</span></button>
+    </div>
+    <div id="holdMsg" aria-live="polite"></div>
+    <div class="stats">
+      <div><b>6,000+</b>members</div>
+      <div><b>45+</b>campuses</div>
+      <div><b>13</b>initiatives</div>
+      <div><b>₹0</b>always free</div>
+    </div>
+  </div>
+  <div class="scrollhint">Scroll to walk on stage</div>
+</section>
+
+<style>
+#community{min-height:140vh}
+#community .copy{position:sticky;top:110px}
+.cities{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.cities button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(61,224,255,.06)}
+.cities button.act,.cities button:hover{border-color:var(--cyan);color:var(--cyan)}
+#cityInfo{min-height:4.8em;border-left:2px solid var(--cyan);padding-left:14px;color:#d9d3e4}
+#cityInfo b{display:block;font-family:Syne;font-size:20px;color:var(--ink)}
+</style>
+<section id="community">
+  <div class="copy scrim">
+    <h2>6,000 dots. Every one a member.</h2>
+    <p>The crowd you just saw is the real community: one light for each member, now laid out across the campuses and cities where InteractUp runs chapters, live projects and meetups.</p>
+    <div class="cities" id="cityBtns"></div>
+    <div id="cityInfo" aria-live="polite"><b>Pick a city</b>See what runs there.</div>
+    <p class="small" style="margin-top:14px">Smaller dots mark Tier-2 and Tier-3 hubs; their positions are illustrative.</p>
+  </div>
+</section>
+
+<style>
+#speak{display:flex;align-items:center}
+.booth{max-width:520px;width:100%}
+.topic{font:700 clamp(22px,2.6vw,30px)/1.2 Syne,sans-serif;margin:8px 0 16px;min-height:2.4em}
+.timer{display:flex;align-items:center;gap:16px;margin:10px 0 16px}
+.timer svg{width:76px;height:76px;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:6}
+.timer .bg{stroke:rgba(255,255,255,.1)}
+.timer .fg{stroke:var(--mag);stroke-linecap:round;stroke-dasharray:226;stroke-dashoffset:0;transition:stroke-dashoffset .25s linear}
+.timer strong{font:800 34px Syne,sans-serif;width:2.2em}
+#liveTx{min-height:3.2em;max-height:6.4em;overflow:auto;color:#d9d3e4;font-size:15px;border-left:2px solid var(--mag);padding-left:12px}
+#liveTx mark{background:rgba(255,61,154,.3);color:var(--ink);border-radius:3px;padding:0 2px}
+.meters{display:flex;gap:18px;margin:12px 0;font-size:14px;color:var(--mute)}
+.meters b{color:var(--ink);font:700 20px Syne,sans-serif;display:block}
+#umBtn{display:none}
+.holo{display:none;position:relative;margin-top:8px;padding:22px;border-radius:20px;background:linear-gradient(135deg,#1a1430,#0d0a18);border:1px solid rgba(255,255,255,.18);transform-style:preserve-3d;transition:transform .15s;overflow:hidden;max-width:440px}
+.holo::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from var(--a,0deg) at var(--x,50%) var(--y,50%),rgba(255,61,154,.25),rgba(61,224,255,.22),rgba(255,200,87,.25),rgba(255,61,154,.25));mix-blend-mode:screen;pointer-events:none}
+.holo>*{position:relative}
+.holo .grade{font:800 56px/1 Syne,sans-serif;color:var(--gold)}
+.holo dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0}
+.holo dt{font-size:13px;color:var(--mute)}
+.holo dd{margin:0;font:700 22px Syne,sans-serif}
+.holo .tip{font-size:14px;color:#d9d3e4}
+.holo.show{display:block;animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:rotateX(40deg) translateY(30px);opacity:0}}
+</style>
+<section id="speak">
+  <div class="booth scrim">
+    <h2>The 30-second mic</h2>
+    <p>Get a random topic. Speak for 30 seconds. The light ring around the mic reacts to your voice, and you get a scorecard for fluency, pace, filler words and staying on topic.</p>
+    <div class="topic" id="topic">Press start to get your topic</div>
+    <div class="timer">
+      <svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="36"/><circle class="fg" id="ring" cx="40" cy="40" r="36"/></svg>
+      <strong id="secs">30</strong>
+      <div class="row" style="margin:0">
+        <button class="btn pri" id="startBtn" type="button">Start</button>
+        <button class="btn" id="umBtn" type="button">I said "um"</button>
+      </div>
+    </div>
+    <div class="meters"><div><b id="mWpm">—</b>words / min</div><div><b id="mFill">0</b>fillers</div><div><b id="mVoice">0%</b>voice time</div></div>
+    <div id="liveTx" aria-live="polite"></div>
+    <p class="small" id="micNote"></p>
+    <div class="holo" id="holo">
+      <div class="small">InteractUp · 30-second mic</div>
+      <div style="display:flex;align-items:end;gap:14px;margin-top:6px"><div class="grade" id="cGrade">A</div><div id="cTopic" style="font-weight:600"></div></div>
+      <dl>
+        <div><dt>Fluency</dt><dd id="cFlu">—</dd></div>
+        <div><dt>Pace</dt><dd id="cPace">—</dd></div>
+        <div><dt>Filler words</dt><dd id="cFill">—</dd></div>
+        <div><dt>On topic</dt><dd id="cRel">—</dd></div>
+      </dl>
+      <p class="tip" id="cTip"></p>
+      <div class="row" style="margin-bottom:0">
+        <button class="btn pri" id="againBtn" type="button">New topic</button>
+        <a class="btn" id="waShare" href="#">Share on WhatsApp</a>
+        <button class="btn" id="saveBtn" type="button" hidden>Save story image</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#arena{min-height:120vh;display:flex;align-items:center}
+.ladder{display:flex;flex-direction:column-reverse;gap:6px;margin:16px 0}
+.ladder div{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;border-radius:12px;border:1px solid var(--line);color:var(--mute);font-weight:600}
+.ladder div.on{color:var(--ink);background:rgba(255,255,255,.04)}
+.ladder div.cur{border-color:var(--gold);color:var(--gold);background:rgba(255,200,87,.08)}
+.ladder div small{font-weight:400}
+#arenaMsg{min-height:1.5em;font-weight:600}
+</style>
+<section id="arena">
+  <div class="copy scrim">
+    <h2>Climb the streak staircase</h2>
+    <p>Win soft-skill competitions to climb from Bronze to Gold. A loss pauses your streak; it never knocks you back down. Every certificate carries a verification ID you can put on your CV.</p>
+    <div class="ladder" id="ladder"></div>
+    <div class="row">
+      <button class="btn pri" id="winBtn" type="button">Win a round</button>
+      <button class="btn" id="loseBtn" type="button">Lose a round</button>
+      <button class="btn" id="resetBtn" type="button">Reset</button>
+    </div>
+    <div id="arenaMsg" aria-live="polite"></div>
+  </div>
+</section>
+
+<style>
+#circles{min-height:110vh;display:flex;align-items:center}
+.quiz{max-width:540px;width:100%}
+.qstep{font-size:13px;color:var(--mute);margin-bottom:6px}
+.qtitle{font:700 24px/1.2 Syne,sans-serif;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:46px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:left}
+.chips button:hover{border-color:var(--gold)}
+.match{border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0;background:rgba(255,255,255,.03)}
+.match h3{font-size:20px;margin-bottom:4px}
+.match p{font-size:15px;color:#d9d3e4;margin-bottom:10px}
+.match .btn{min-height:42px}
+.back{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:44px;padding:0}
+</style>
+<section id="circles">
+  <div class="quiz scrim">
+    <h2>Find your circle</h2>
+    <p>Three questions. The planets that don't fit you drift away; the ones that do come closer.</p>
+    <div id="quiz"></div>
+  </div>
+</section>
+
+<style>
+#curtain{min-height:auto;padding-bottom:40px}
+#curtain h2,#curtain>p{text-align:center;margin-inline:auto}
+.ringwrap{position:relative;height:min(460px,70vw);margin:30px auto 10px;perspective:1400px;touch-action:pan-y;cursor:grab}
+.ring3d{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.ev{position:absolute;width:var(--w);height:calc(var(--w)*1.25);left:calc(var(--w)/-2);top:calc(var(--w)*-.625);border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:var(--g);backface-visibility:hidden;display:flex;flex-direction:column;justify-content:end;padding:16px}
+.ev::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 0,rgba(255,236,200,.45),transparent 70%),linear-gradient(transparent 40%,rgba(7,6,13,.92))}
+.ev svg{position:absolute;left:50%;top:22%;width:38%;transform:translateX(-50%);opacity:.55}
+.ev span,.ev b{position:relative}
+.ev span{font-size:12px;color:var(--gold);font-weight:600}
+.ev b{font:700 18px/1.15 Syne,sans-serif}
+.ringnav{display:flex;justify-content:center;gap:10px}
+.final{text-align:center;margin:70px auto 30px;max-width:760px;padding:34px 24px;border-radius:24px;background:rgba(7,6,13,.78);border:1px solid var(--line)}
+.final h2{font-size:clamp(30px,4vw,48px)}
+.final .row{justify-content:center}
+</style>
+<section id="curtain">
+  <h2>Curtain call</h2>
+  <p>Talks, battles, workshops and meetups from the InteractUp stage. Drag the wall or use the arrows.</p>
+  <div class="ringwrap" id="ringwrap" tabindex="0" aria-label="Event gallery, use left and right arrow keys"><div class="ring3d" id="ring3d"></div></div>
+  <div class="ringnav"><button class="btn" id="prevEv" type="button" aria-label="Previous event">←</button><button class="btn" id="nextEv" type="button" aria-label="Next event">→</button></div>
+  <p class="small" style="text-align:center;margin-top:12px">Event photos from the current site's gallery go into these frames.</p>
+
+  <div class="final">
+    <h2>Take your seat. Then take the stage.</h2>
+    <p style="margin-inline:auto">Joining is free and always will be. Start in the WhatsApp community, then pick a circle that fits.</p>
+    <div class="row">
+      <a class="btn pri" href="https://chat.whatsapp.com/HrgxdxPQEn9DAlp4PFH6d0">Join the WhatsApp community</a>
+      <a class="btn" href="https://forms.gle/EJ5njy2RpcLyCZdo7">Partner or start a campus chapter</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{position:relative;z-index:3;border-top:1px solid var(--line);background:var(--bg);padding:40px max(16px,calc((100vw - 1240px)/2)) 50px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:28px;font-size:15px}
+footer h3{font-size:16px}
+footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+footer a{color:var(--mute);text-decoration:none}
+footer a:hover{color:var(--ink)}
+#credits li{color:var(--mute);font-size:14px}
+#credits em{font-style:normal;font-size:12px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);margin-left:4px}
+#credits em.ok{color:var(--cyan);border-color:var(--cyan)}
+</style>
+<footer>
+  <div>
+    <a class="logo" href="#hero" style="color:var(--ink)">InteractUp</a>
+    <p class="small" style="margin-top:10px">A global community of student builders, professionals and founders. Upskilling, networking and growing beyond limits.</p>
+  </div>
+  <div>
+    <h3>Connect</h3>
+    <ul>
+      <li><a href="https://wa.me/918383848516">WhatsApp: +91 83838 48516</a></li>
+      <li><a href="https://www.linkedin.com/company/interactup/">LinkedIn</a></li>
+      <li><a href="https://www.instagram.com/interactup/">Instagram</a></li>
+      <li><a href="https://www.interactup.in/">Current site</a></li>
+    </ul>
+  </div>
+  <div>
+    <h3>3D models</h3>
+    <ul id="credits"></ul>
+    <p class="small" style="margin-top:10px">Models are CC BY 4.0 from Sketchfab. Until a file is added, the page draws its own geometry.</p>
+  </div>
+</footer>
+
+<script>
+{
+/* ---------- shared data ---------- */
+const WA='https://chat.whatsapp.com/HrgxdxPQEn9DAlp4PFH6d0';
+window.IU={
+  cities:[
+    {k:'del',n:'Delhi NCR',lon:77.2,lat:28.6,d:'University Immersion Program (New Delhi Edition) and pan-India live project cohorts.'},
+    {k:'mum',n:'Mumbai',lon:72.88,lat:19.08,d:'Live project cohort city: mystery, stock and fixed-asset audits, market research.'},
+    {k:'pun',n:'Pune',lon:73.86,lat:18.52,d:'Live project cohort city with multidisciplinary student teams.'},
+    {k:'blr',n:'Bengaluru',lon:77.6,lat:12.97,d:'Offline professional mixers for CA, MBA and tech builders, plus live projects.'},
+    {k:'kol',n:'Kolkata',lon:88.36,lat:22.57,d:'Live project cohort city covering eastern India.'}
+  ],
+  hubs:[[75.8,26.9],[80.9,26.8],[78.5,17.4],[80.27,13.08],[72.57,23.02],[75.86,22.72],[77.4,23.26],[76.78,30.73],[91.7,26.1],[85.8,20.3],[76.27,9.93],[79.1,21.1],[83.0,25.3],[85.1,25.6],[73.0,26.3],[74.8,34.1]],
+  ranks:[['Bronze 2','bronze'],['Bronze 1','bronze'],['Silver 2','silver'],['Silver 1','silver'],['Gold 2','gold'],['Gold 1','gold']],
+  planets:[
+    {k:'stage',n:'Stage',c:'#ff3d9a'},
+    {k:'brand',n:'Brand',c:'#3de0ff'},
+    {k:'well',n:'Wellness',c:'#7dffb0'},
+    {k:'skill',n:'Skills',c:'#ffc857'},
+    {k:'build',n:'Build',c:'#a77dff'}
+  ],
+  models:[
+    {k:'stage',f:'models/neon-stage.glb',n:'Neon Stage',by:'AnixMoonLight',u:'6037d87967fc4acf8e8ba1de875dc743'},
+    {k:'mic',f:'models/microphone.glb',n:'Microphone',by:'Aike',u:'cf9580db045e4bd6818306d50f2fa2ce'},
+    {k:'spot',f:'models/spotlight.glb',n:'Spotlight',by:'R3indeer',u:'bf2894cc5af04be6a57cc2ff66e0bbee'},
+    {k:'trophy',f:'models/golden-trophy.glb',n:'Golden Trophy',by:'Incg5764',u:'79389eecca164e27a75d362fbbecfe3b'},
+    {k:'podium',f:'models/podium.glb',n:'Rounded podium stage',by:'Kaos',u:'c17b2737d8f0487b8c5226c340aebf22'}
+  ]
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S=(f,...a)=>{try{window.S3&&window.S3[f]&&window.S3[f](...a)}catch(e){}};
+setTimeout(()=>{if(!window.S3)document.body.classList.add('no3d')},9000);
+
+/* ---------- credits ---------- */
+const credits=$('credits');
+credits.innerHTML=IU.models.map(m=>`<li id="cr-${m.k}"><a href="https://sketchfab.com/models/${m.u}">${esc(m.n)}</a> by ${esc(m.by)} <em>built-in</em></li>`).join('');
+window.markModel=(k,ok)=>{const e=document.querySelector('#cr-'+k+' em');if(e){e.textContent=ok?'loaded':'built-in';e.className=ok?'ok':''}};
+
+/* ---------- nav highlight ---------- */
+const navLinks=[...document.querySelectorAll('nav ul a')];
+addEventListener('scroll',()=>{const y=scrollY+innerHeight*.4;let cur='';for(const a of navLinks){const s=document.querySelector(a.hash);if(s&&s.offsetTop<=y)cur=a.hash}navLinks.forEach(a=>a.classList.toggle('act',a.hash===cur))},{passive:true});
+
+/* ---------- hold to step on stage ---------- */
+const hb=$('holdBtn');let hp=0,holding=false,hl=0;
+const holdTick=t=>{const dt=Math.min(.05,(t-(hl||t))/1000);hl=t;hp=Math.max(0,Math.min(1,hp+(holding?dt/1.6:-dt/2.5)));hb.style.setProperty('--p',hp);S('setLit',hp);
+  if(hp>=1&&holding)$('holdMsg').textContent='6,000 people just lit up for you. That is how the first time feels here.';
+  if(hp>0||holding)requestAnimationFrame(holdTick);else hl=0};
+const hStart=e=>{e.preventDefault();holding=true;$('holdMsg').textContent='';if(!hl)requestAnimationFrame(holdTick)};
+const hEnd=()=>{holding=false};
+hb.addEventListener('pointerdown',hStart);['pointerup','pointerleave','pointercancel'].forEach(x=>hb.addEventListener(x,hEnd));
+hb.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!holding)hStart(e)});hb.addEventListener('keyup',hEnd);
+
+/* ---------- cities ---------- */
+$('cityBtns').innerHTML=IU.cities.map(c=>`<button type="button" data-k="${c.k}">${c.n}</button>`).join('');
+const pickCity=k=>{const c=IU.cities.find(x=>x.k===k);document.querySelectorAll('#cityBtns button').forEach(b=>b.classList.toggle('act',b.dataset.k===k));$('cityInfo').innerHTML=`<b>${esc(c.n)}</b>${esc(c.d)}`;S('focusCity',k)};
+$('cityBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickCity(b.dataset.k)});
+window.pickCity=pickCity;
+
+/* ---------- speak booth ---------- */
+const TOPICS=['The one skill college never taught you','Why Monday mornings deserve a second chance','Chai or coffee: defend your side','A small habit that changed your week','If you could add one subject to every school','The best advice you ignored','What makes a city feel like home','Should exams be open-book','The most underrated job in India','A book, film or song that changed your mind','Is failure a better teacher than success','Your hometown in thirty seconds','Remote work or office: which builds better careers','What leadership looks like in a group project','The app you would delete forever','Why first impressions are overrated','Street food that deserves a national award','How to make friends after college','The future of cricket in 2040','One rule you would change at your college'];
+const STOP=new Set('the a an of to in is or be your you for one what why how if would at that this and are does deserve on with which by after my it from'.split(' '));
+const FILL=/\b(um+|uh+|erm+|hmm+|like|basically|actually|literally|you know|i mean)\b/gi;
+let run=null;
+const ringC=$('ring'),secsE=$('secs'),txE=$('liveTx');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function pickTopic(){let t;do{t=TOPICS[Math.floor(Math.random()*TOPICS.length)]}while(run&&run.topic===t);return t}
+async function startBooth(){
+  if(run&&run.live)return stopBooth();
+  $('holo').classList.remove('show');
+  const topic=pickTopic();$('topic').textContent=topic;
+  run={topic,live:true,t0:0,frames:0,voiced:0,tx:'',interim:'',fill:0,taps:0,mic:false,sr:false,stream:null,ctx:null,an:null,rec:null};
+  $('startBtn').textContent='Stop';txE.textContent='';$('micNote').textContent='';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);
+    Object.assign(run,{stream,ctx,an,mic:true});
+  }catch(e){$('micNote').textContent='Microphone isn\'t available here, so this is practice mode: speak out loud and tap "I said um" for each filler.';$('umBtn').style.display='inline-flex'}
+  if(SR&&run.mic){
+    try{const r=new SR();r.lang='en-IN';r.continuous=true;r.interimResults=true;
+      r.onresult=ev=>{let fin='',int='';for(let i=0;i<ev.results.length;i++){const s=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=s+' ';else int+=s}run.tx=fin;run.interim=int;renderTx()};
+      r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='audio-capture'){$('micNote').textContent='Live transcript isn\'t available here; your voice still drives the ring. Tap "I said um" for fillers.';$('umBtn').style.display='inline-flex'}};
+      r.onend=()=>{if(run&&run.live&&run.sr){try{r.start()}catch(e){}}};
+      r.start();run.rec=r;run.sr=true}catch(e){}
+  }else if(run.mic){$('micNote').textContent='Live transcript needs Chrome or Edge; your voice still drives the ring. Tap "I said um" for fillers.';$('umBtn').style.display='inline-flex'}
+  run.t0=performance.now();requestAnimationFrame(tick);
+}
+function renderTx(){const all=(run.tx+run.interim).trim();run.fill=(all.match(FILL)||[]).length;txE.innerHTML=esc(all).replace(FILL,'<mark>$1</mark>')||'';txE.scrollTop=txE.scrollHeight;$('mFill').textContent=run.fill+run.taps;const el=(performance.now()-run.t0)/60000;const w=all.split(/\s+/).filter(Boolean).length;if(el>.05&&run.sr)$('mWpm').textContent=Math.round(w/el)}
+const buf=new Uint8Array(1024);
+function tick(now){
+  if(!run||!run.live)return;
+  const el=(now-run.t0)/1000,left=Math.max(0,30-el);
+  secsE.textContent=Math.ceil(left);ringC.style.strokeDashoffset=226*(1-left/30);
+  let lvl;
+  if(run.an){run.an.getByteTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;s+=v*v}const rms=Math.sqrt(s/buf.length);lvl=Math.min(1,rms*7)}
+  else lvl=.25+.2*Math.sin(now/180)*Math.sin(now/530);
+  run.frames++;if(lvl>.12)run.voiced++;
+  $('mVoice').textContent=Math.round(100*run.voiced/run.frames)+'%';
+  S('setAudio',lvl);
+  if(left<=0)return stopBooth(true);
+  requestAnimationFrame(tick);
+}
+function stopBooth(done){
+  if(!run)return;run.live=false;S('setAudio',0);
+  try{run.rec&&run.rec.stop()}catch(e){}
+  try{run.stream&&run.stream.getTracks().forEach(t=>t.stop());run.ctx&&run.ctx.close()}catch(e){}
+  $('startBtn').textContent='Start';$('umBtn').style.display='none';
+  if(done)score();else{secsE.textContent='30';ringC.style.strokeDashoffset=0}
+}
+function score(){
+  const all=(run.tx+' '+run.interim).trim();const words=all.split(/\s+/).filter(Boolean);
+  const voice=run.frames?run.voiced/run.frames:0;
+  const flu=Math.round(Math.min(100,voice*115));
+  const fill=run.fill+run.taps;
+  const wpm=run.sr&&words.length?words.length*2:null;
+  const kw=run.topic.toLowerCase().replace(/[^a-z ]/g,'').split(' ').filter(w=>w.length>3&&!STOP.has(w));
+  const hit=kw.filter(k=>all.toLowerCase().includes(k.slice(0,5))).length;
+  const rel=run.sr&&words.length?(hit>=2?92:hit===1?74:48):null;
+  let pts=flu*.45+Math.max(0,100-fill*12)*.25+(wpm?Math.max(0,100-Math.abs(wpm-140)*.9):70)*.15+(rel??70)*.15;
+  const g=pts>=85?'A+':pts>=75?'A':pts>=62?'B':pts>=48?'C':'D';
+  const tips=[];
+  if(flu<60)tips.push('Fill the silence: keep talking through the full 30 seconds, even if you repeat a point.');
+  if(fill>3)tips.push('Swap fillers for a short pause. A breath sounds more confident than "um".');
+  if(wpm&&wpm>175)tips.push('Slow down a little; around 130–150 words a minute is easy to follow.');
+  if(wpm&&wpm<100)tips.push('Push the pace slightly; aim for around 130 words a minute.');
+  if(rel!==null&&rel<60)tips.push('Name the topic early and come back to it in your last line.');
+  if(!tips.length)tips.push('Strong round. Next step: a Turncoat debate, where you switch sides mid-speech.');
+  $('cGrade').textContent=g;$('cTopic').textContent=run.topic;
+  $('cFlu').textContent=flu+'%';$('cPace').textContent=wpm?wpm+' wpm':'—';$('cFill').textContent=fill;$('cRel').textContent=rel!==null?rel+'%':'—';
+  $('cTip').textContent=tips[0];
+  run.card={g,topic:run.topic,flu,wpm,fill,rel};
+  $('waShare').href='https://wa.me/?text='+encodeURIComponent(`I scored ${g} on InteractUp's 30-second mic ("${run.topic}"). Fluency ${flu}%, ${fill} fillers. Try it: https://www.interactup.in/`);
+  $('holo').classList.add('show');
+}
+$('startBtn').addEventListener('click',startBooth);
+$('againBtn').addEventListener('click',()=>{$('holo').classList.remove('show');startBooth()});
+$('umBtn').addEventListener('click',()=>{if(run&&run.live){run.taps++;$('mFill').textContent=run.fill+run.taps}});
+const holo=$('holo');
+holo.addEventListener('pointermove',e=>{const r=holo.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;holo.style.transform=`perspective(800px) rotateY(${(x-.5)*14}deg) rotateX(${(.5-y)*12}deg)`;holo.style.setProperty('--x',x*100+'%');holo.style.setProperty('--y',y*100+'%');holo.style.setProperty('--a',x*180+'deg')});
+holo.addEventListener('pointerleave',()=>{holo.style.transform=''});
+/* story image */
+let downloads=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{downloads=d;if(d)$('saveBtn').hidden=false}).catch(()=>{});
+$('saveBtn').addEventListener('click',async()=>{
+  if(!run||!run.card||!downloads)return;const c=run.card;
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d');
+  x.fillStyle='#07060d';x.fillRect(0,0,1080,1920);
+  const g1=x.createRadialGradient(540,380,40,540,380,900);g1.addColorStop(0,'rgba(255,220,160,.55)');g1.addColorStop(1,'rgba(7,6,13,0)');x.fillStyle=g1;x.fillRect(0,0,1080,1920);
+  const g2=x.createRadialGradient(200,1600,10,200,1600,700);g2.addColorStop(0,'rgba(255,61,154,.35)');g2.addColorStop(1,'rgba(7,6,13,0)');x.fillStyle=g2;x.fillRect(0,0,1080,1920);
+  x.fillStyle='#f4efe6';x.font='700 44px Syne, sans-serif';x.fillText('InteractUp · 30-second mic',90,170);
+  x.fillStyle='#ffc857';x.font='800 300px Syne, sans-serif';x.fillText(c.g,90,620);
+  x.fillStyle='#f4efe6';x.font='700 64px Syne, sans-serif';
+  const words=('"'+c.topic+'"').split(' ');let line='',y=780;for(const w of words){if(x.measureText(line+w).width>900){x.fillText(line,90,y);line='';y+=80}line+=w+' '}x.fillText(line,90,y);
+  const rows=[['Fluency',c.flu+'%'],['Pace',c.wpm?c.wpm+' wpm':'—'],['Filler words',String(c.fill)],['On topic',c.rel!==null?c.rel+'%':'—']];
+  rows.forEach((r,i)=>{const yy=1080+i*150;x.fillStyle='#a7a1b8';x.font='500 42px Inter, sans-serif';x.fillText(r[0],90,yy);x.fillStyle='#f4efe6';x.font='700 72px Syne, sans-serif';x.fillText(r[1],620,yy)});
+  x.fillStyle='#a7a1b8';x.font='500 40px Inter, sans-serif';x.fillText('Take the mic free at interactup.in',90,1800);
+  try{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await downloads.save({filename:'interactup-scorecard.png',data:blob})}catch(e){$('micNote').textContent='The image wasn\'t saved.'}
+});
+
+/* ---------- arena ---------- */
+let lvl=0,paused=false;
+function drawLadder(msg){
+  $('ladder').innerHTML=IU.ranks.map((r,i)=>`<div class="${i<lvl?'on':''} ${i===lvl?'cur':''}">${r[0]}<small>${i===lvl?(paused?'streak paused':'you are here'):i<lvl?'cleared':''}</small></div>`).join('');
+  $('arenaMsg').textContent=msg||'';S('setStair',lvl,paused);
+}
+$('winBtn').addEventListener('click',()=>{paused=false;if(lvl<5){lvl++;drawLadder(lvl===5?'Gold 1 reached. Your certificate is ready to verify.':'Up a step: '+IU.ranks[lvl][0]+'.')}else drawLadder('You are already at Gold 1, the top rank.')});
+$('loseBtn').addEventListener('click',()=>{paused=true;drawLadder('Streak paused at '+IU.ranks[lvl][0]+'. You keep your rank.')});
+$('resetBtn').addEventListener('click',()=>{lvl=0;paused=false;drawLadder('Back to the first step.')});
+drawLadder();
+
+/* ---------- circles quiz ---------- */
+const INIT=[
+  {n:'Fluency & Weekend Sessions',p:'stage',d:'Weekly certified fluency batches, impromptu debates and interpersonal skill circles built to take stage fear apart.',l:'https://forms.gle/SZy3e6jAoV2F4b1NA',b:'Apply for fluency coaching',tags:['6+','3-5']},
+  {n:'Theatre Group',p:'stage',d:'Stage acting, storytelling and scriptwriting meetups that build vocal projection and natural presence.',l:'https://forms.gle/PW6s6u4vn4RMKpxs8',b:'Join the theatre collective',tags:['creative']},
+  {n:'Core Student Community',p:'stage',d:'Mock interviews, national speaking competitions and peer learning across every academic stream.',l:WA,b:'Join on WhatsApp',tags:['student','1-2']},
+  {n:'LinkedIn Personal Branding',p:'brand',d:'Profile optimisation, organic LinkedIn reach, CV reviews and shared professional visibility.',l:WA,b:'Join on WhatsApp',tags:['student']},
+  {n:'InspireTalk (Leadership)',p:'brand',d:'Sessions where industry leaders, VPs and founders share candid playbooks and career lessons.',l:WA,b:'Join on WhatsApp',tags:['1-2']},
+  {n:'InteractUp Professionals',p:'brand',d:'Cross-industry meetups where professionals share job openings, referrals and career moves.',l:'https://forms.gle/VrsZXdP883nYTSEh6',b:'Join city meetups',tags:['pro']},
+  {n:'Connect Circle',p:'well',d:'Warm peer circles of 10–12 where strangers become friends and beat stress and loneliness together.',l:'https://forms.gle/EJ5njy2RpcLyCZdo7',b:'Register for a circle',tags:['1-2']},
+  {n:'InteractUp Social',p:'well',d:'Grassroots drives in schools and local communities delivering education support and civic impact.',l:WA,b:'Join on WhatsApp',tags:['3-5']},
+  {n:'InteractUp International',p:'well',d:'Monthly international youth conferences for global dialogue, summits and cross-border exchange.',l:WA,b:'Join on WhatsApp',tags:['3-5']},
+  {n:'Mind Nutrients',p:'skill',d:'Invite-only groups of 6–7 where each member teaches valuations, AI tools or strategy in 10 minutes.',l:'https://forms.gle/HPDf9FKAobU9k91t7',b:'Apply for an invite',tags:['3-5','pro']},
+  {n:'Live Projects',p:'skill',d:'Multi-city stock, mystery and fixed-asset audits, market research and corporate collaborations.',l:WA,b:'Join on WhatsApp',tags:['6+','student']},
+  {n:'Blueprint Syndicate',p:'build',d:'Builders design business models, prototype concepts and test new ideas live, together.',l:'https://forms.gle/HYiU5XBBmQqhFTzx6',b:'Apply to co-create',tags:['6+']},
+  {n:'Start-Up Group',p:'build',d:'Founder ecosystem with co-founder matching, pitch arenas, funding expos and VC pathways.',l:'https://forms.gle/HYiU5XBBmQqhFTzx6',b:'Submit your pitch',tags:['founder','3-5']}
+];
+const QS=[
+  {q:'Which sounds most like you?',o:[['student','College student'],['pro','Working professional'],['founder','Founder or builder'],['creative','Creative or performer']]},
+  {q:'What do you want most right now?',o:[['stage','Beat stage fear and speak fluently'],['brand','Grow my personal brand and network'],['well','Make real friends and feel better'],['skill','Learn finance, AI and strategy'],['build','Start or test a business idea']]},
+  {q:'How much time can you give each week?',o:[['1-2','1–2 hours'],['3-5','3–5 hours'],['6+','6 hours or more']]}
+];
+let ans=[];
+function drawQuiz(){
+  const q=$('quiz');
+  if(ans.length<3){const s=QS[ans.length];
+    q.innerHTML=`<div class="qstep">Question ${ans.length+1} of 3</div><div class="qtitle">${s.q}</div><div class="chips">${s.o.map(o=>`<button type="button" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>${ans.length?'<button class="back" type="button" id="qBack">Back</button>':''}`;
+    S('focusPlanet',ans[1]||null);return}
+  const [who,want,time]=ans;
+  const sc=INIT.map(i=>({...i,s:(i.p===want?3:0)+(i.tags.includes(who)?2:0)+(i.tags.includes(time)?1:0)})).sort((a,b)=>b.s-a.s).slice(0,3);
+  q.innerHTML=`<div class="qstep">Your matches</div>${sc.map(i=>`<div class="match"><h3>${i.n}</h3><p>${i.d}</p><a class="btn pri" href="${i.l}">${i.b}</a></div>`).join('')}<button class="back" type="button" id="qBack">Start over</button>`;
+  S('focusPlanet',want);
+}
+$('quiz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='qBack'){ans.length===3?ans=[]:ans.pop()}else if(b.dataset.v)ans.push(b.dataset.v);drawQuiz()});
+drawQuiz();
+
+/* ---------- curtain call ring ---------- */
+const EV=[['Inspire Talk','Agam Agarwal'],['Inspire Talk','Rajeev Tiwari'],['Leader Talk','CA & CFA Elite'],['Leader Talk','HR Lead, Volvo India'],['Leader Talk','VP, Paytm'],['Leader Talk','Darpan Vashishtha'],['Leader Talk','VP, Bain & Company'],['Debates & Battles','Intense Speaking Battle'],['Debates & Battles','Weekly Speaking Battle'],['Debates & Battles',"The Orator's Arena Tournament"],['Debates & Battles','Turncoat Debate Challenge'],['Workshop','Hustle & Market Masterclass'],['Workshop','CV Review & Mock Interviews'],['Meetup','Professional Meetup Bangalore'],['Inspire Talk','StartUp to ScaleUp: Satya Mehta']];
+const HUE={'Inspire Talk':['#5a1e4a','#1d0f2e'],'Leader Talk':['#1d3a5e','#0d1020'],'Debates & Battles':['#5e1d2a','#170b14'],'Workshop':['#4a3a12','#141008'],'Meetup':['#174a40','#08140f']};
+const MIC='<svg viewBox="0 0 40 60" fill="none" stroke="#fff" stroke-width="2.5"><rect x="12" y="3" width="16" height="30" rx="8"/><path d="M5 26a15 15 0 0 0 30 0M20 41v14M12 56h16" stroke-linecap="round"/></svg>';
+const r3=$('ring3d'),wrap=$('ringwrap');
+r3.innerHTML=EV.map(e=>`<div class="ev" style="--g:linear-gradient(160deg,${HUE[e[0]][0]},${HUE[e[0]][1]})">${MIC}<span>${esc(e[0])}</span><b>${esc(e[1])}</b></div>`).join('');
+const cards=[...r3.children],N=cards.length;let rot=0,vel=0,drag=null;
+function layout(){const w=Math.min(230,Math.max(150,wrap.clientWidth*.22));const R=Math.max(w*N/(2*Math.PI)*1.15,260);r3.style.setProperty('--w',w+'px');cards.forEach((c,i)=>c.style.transform=`rotateY(${i*360/N}deg) translateZ(${R}px)`);r3.dataset.r=R;wrap.style.height=w*1.25+80+'px'}
+layout();new ResizeObserver(layout).observe(wrap);
+let target=0;
+function spin(){rot+=(target-rot)*.08;r3.style.transform=`translateZ(${-r3.dataset.r}px) rotateX(-4deg) rotateY(${rot}deg)`;requestAnimationFrame(spin)}spin();
+const step=d=>{target=Math.round((target-d*360/N)/(360/N))*(360/N)};
+$('prevEv').addEventListener('click',()=>step(-1));$('nextEv').addEventListener('click',()=>step(1));
+wrap.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){step(-1);e.preventDefault()}if(e.key==='ArrowRight'){step(1);e.preventDefault()}});
+wrap.addEventListener('pointerdown',e=>{drag={x:e.clientX,t:target};wrap.setPointerCapture(e.pointerId)});
+wrap.addEventListener('pointermove',e=>{if(drag)target=drag.t+(e.clientX-drag.x)*.25});
+wrap.addEventListener('pointerup',()=>{if(drag){drag=null;step(0)}});
+}
+</script>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+{
+const IU=window.IU;
+const canvas=document.getElementById('gl');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){document.body.classList.add('no3d');throw e}
+const small=matchMedia('(max-width:760px)').matches;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PIX=Math.min(devicePixelRatio,small?1.4:1.75);
+renderer.setPixelRatio(PIX);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#07060d');
+scene.fog=new THREE.FogExp2('#07060d',.028);
+const cam=new THREE.PerspectiveCamera(42,1,.1,200);
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+scene.add(new THREE.HemisphereLight('#6b4fb0','#07060d',.35));
+
+/* ---------- stage (procedural, replaced by GLB if present) ---------- */
+const stage=new THREE.Group();scene.add(stage);
+const floorBuilt=new THREE.Group();stage.add(floorBuilt);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(4.4,96),new THREE.MeshStandardMaterial({color:'#0c0a16',metalness:.45,roughness:.45}));
+floor.rotation.x=-Math.PI/2;floorBuilt.add(floor);
+const neon=(c,i)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i});
+const edge=new THREE.Mesh(new THREE.TorusGeometry(4.4,.022,8,160),neon('#3de0ff',1.1));edge.rotation.x=Math.PI/2;edge.position.y=.01;floorBuilt.add(edge);
+const arches=[];
+[['#ff3d9a',2.9,-2.4],['#a77dff',3.6,-3.1],['#3de0ff',4.3,-3.8]].forEach(([c,r,z],i)=>{const a=new THREE.Mesh(new THREE.TorusGeometry(r,.04,10,120,Math.PI),neon(c,2.6));a.position.set(0,0,z);floorBuilt.add(a);arches.push(a)});
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(30,14),new THREE.MeshStandardMaterial({color:'#0a0814',roughness:.9}));wall.position.set(0,6,-5);stage.add(wall);
+// mic
+const mic=new THREE.Group();stage.add(mic);
+const metal=new THREE.MeshStandardMaterial({color:'#c9c9d6',metalness:1,roughness:.22});
+const dark=new THREE.MeshStandardMaterial({color:'#15131c',metalness:.8,roughness:.35});
+const base=new THREE.Mesh(new THREE.CylinderGeometry(.34,.4,.05,48),dark);base.position.y=.025;mic.add(base);
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.5,16),metal);pole.position.y=.78;mic.add(pole);
+const headGrp=new THREE.Group();headGrp.position.set(0,1.62,0);headGrp.rotation.x=-.35;mic.add(headGrp);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.052,.034,.24,24),dark);headGrp.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.105,32,24),metal);head.position.y=.18;headGrp.add(head);
+const grille=new THREE.Mesh(new THREE.IcosahedronGeometry(.112,3),new THREE.MeshBasicMaterial({color:'#e8e8f2',wireframe:true,transparent:true,opacity:.35}));grille.position.y=.18;headGrp.add(grille);
+const MICHEAD=new THREE.Vector3(0,1.78,0);
+// spotlight + visible cone
+const spot=new THREE.SpotLight('#ffd9a0',90,22,.32,.55,1.6);spot.position.set(0,7.2,1.6);stage.add(spot);
+const spotTarget=new THREE.Object3D();spotTarget.position.copy(MICHEAD);stage.add(spotTarget);spot.target=spotTarget;
+const coneGeo=new THREE.CylinderGeometry(.06,1.7,7,48,1,true);coneGeo.translate(0,-3.5,0);
+const coneMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uI:{value:1}},
+  vertexShader:`varying float vY;varying vec3 vN;varying vec3 vV;void main(){vY=-position.y/7.;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform float uI;varying float vY;varying vec3 vN;varying vec3 vV;void main(){float f=pow(abs(dot(vN,vV)),1.6);float a=(1.-vY)*.34*f*uI;gl_FragColor=vec4(vec3(1.,.86,.62)*a,a);}`});
+const cone=new THREE.Mesh(coneGeo,coneMat);cone.position.copy(spot.position);stage.add(cone);
+const fixture=new THREE.Mesh(new THREE.CylinderGeometry(.18,.26,.45,24),dark);fixture.position.copy(spot.position);stage.add(fixture);
+const rim=new THREE.PointLight('#ff3d9a',2.5,8,1.8);rim.position.set(-2.5,2,-2);stage.add(rim);
+const rim2=new THREE.PointLight('#3de0ff',2,8,1.8);rim2.position.set(2.6,2.2,-2);stage.add(rim2);
+
+/* ---------- staircase (arena) ---------- */
+const stair=new THREE.Group();scene.add(stair);
+const tierC={bronze:'#cd7f32',silver:'#c8cfdc',gold:'#ffc857'};
+const steps=IU.ranks.map((r,i)=>{const a=i*.95-1.2;const m=new THREE.Mesh(new THREE.BoxGeometry(1.7,.16,.95),new THREE.MeshStandardMaterial({color:tierC[r[1]],metalness:.85,roughness:.3,emissive:tierC[r[1]],emissiveIntensity:.05}));
+  m.position.set(Math.cos(a)*2.3,.5+i*.78,Math.sin(a)*2.3);m.rotation.y=-a;stair.add(m);return m});
+const column=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,6.4,12),neon('#a77dff',1.6));column.position.y=3.2;stair.add(column);
+const podBase=new THREE.Group();stair.add(podBase);
+const pod=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.3,64),new THREE.MeshStandardMaterial({color:'#15111f',metalness:.6,roughness:.4}));pod.position.y=.15;podBase.add(pod);
+const podRing=new THREE.Mesh(new THREE.TorusGeometry(3.5,.025,8,120),neon('#ffc857',1.8));podRing.rotation.x=Math.PI/2;podRing.position.y=.31;podBase.add(podRing);
+const trophyGrp=new THREE.Group();trophyGrp.position.set(0,6.5,0);stair.add(trophyGrp);
+const cupPts=[[0,0],[.3,0],[.3,.06],[.08,.12],[.06,.4],[.12,.5],[.34,.62],[.38,.95],[.36,.97],[.3,.7],[.1,.56],[0,.56]].map(p=>new THREE.Vector2(p[0],p[1]));
+const gold=new THREE.MeshStandardMaterial({color:'#ffc857',metalness:1,roughness:.2,emissive:'#5a3a00',emissiveIntensity:.4});
+const cup=new THREE.Mesh(new THREE.LatheGeometry(cupPts,48),gold);cup.scale.setScalar(1.1);trophyGrp.add(cup);
+const certMat=new THREE.MeshStandardMaterial({color:'#fff3d6',emissive:'#ffc857',emissiveIntensity:.9,side:THREE.DoubleSide,metalness:.2,roughness:.4});
+const cert=new THREE.Mesh(new THREE.PlaneGeometry(.75,.5),certMat);stair.add(cert);
+const stairLight=new THREE.PointLight('#ffc857',8,10,1.6);stair.add(stairLight);
+let stairLvl=0,stairPaused=false;
+
+/* ---------- planets (circles) ---------- */
+const planets=new THREE.Group();scene.add(planets);
+const pl=IU.planets.map((p,i)=>{const g=new THREE.Group();const m=new THREE.Mesh(new THREE.SphereGeometry(.62,48,32),new THREE.MeshStandardMaterial({color:p.c,emissive:p.c,emissiveIntensity:.35,metalness:.2,roughness:.55}));g.add(m);
+  const rg=new THREE.Mesh(new THREE.TorusGeometry(.95+(i%2)*.15,.012,6,100),neon(p.c,1.4));rg.rotation.x=1.2+i*.2;g.add(rg);
+  const moons=[];for(let j=0;j<3;j++){const mo=new THREE.Mesh(new THREE.SphereGeometry(.08,16,12),neon('#ffffff',.8));g.add(mo);moons.push(mo)}
+  planets.add(g);return {g,m,rg,moons,k:p.k,ph:i/IU.planets.length*Math.PI*2,cur:new THREE.Vector3(),s:1}});
+const core=new THREE.Mesh(new THREE.SphereGeometry(.35,32,24),neon('#ffc857',3));planets.add(core);
+let focusP=null;
+
+/* ---------- particle crowd ---------- */
+const N=small?3200:6000;
+const aSeat=new Float32Array(N*3),aMap=new Float32Array(N*3),aRing=new Float32Array(N*3),aSky=new Float32Array(N*3),aRand=new Float32Array(N),aRow=new Float32Array(N);
+// seats: raked arcs facing the stage
+{const rows=28;let tot=0;const wts=[];for(let r=0;r<rows;r++){const w=3.6+r*.2;wts.push(w);tot+=w}
+ let i=0;for(let r=0;r<rows;r++){const cnt=r===rows-1?N-i:Math.round(N*wts[r]/tot);const rad=4.8+r*.15;for(let k=0;k<cnt&&i<N;k++,i++){const a=-1.25+2.5*(k+Math.random()*.6)/cnt;aSeat[i*3]=Math.sin(a)*rad;aSeat[i*3+1]=-.35+r*.075+Math.random()*.06;aSeat[i*3+2]=Math.cos(a)*rad*.92+.2;aRow[i]=r/rows}}}
+// India map
+const IND=[[68.4,23.6],[69.2,22.3],[70.5,20.9],[72.6,21.3],[72.8,19],[73.3,16.5],[74.2,14.5],[74.8,12.9],[75.7,11.4],[76.4,9.6],[77.1,8.2],[77.6,8.2],[78.3,9],[79.2,9.4],[79.8,10.6],[80.3,13.2],[80.1,15.4],[81,16.3],[82.4,16.7],[83.6,17.8],[85.2,19.6],[86.8,20.6],[87.2,21.6],[88.4,21.7],[89,22.2],[88.8,24],[88.2,24.9],[88.5,25.6],[89.8,25.9],[92.2,25.1],[92.5,24],[93,22.6],[93.6,24],[94.4,24.4],[94.7,25.6],[95.4,26.7],[96.9,27.3],[97.2,28.2],[96.2,29.2],[95.1,29],[93.8,28.2],[92.4,27.8],[91.5,27],[89.8,26.8],[88.8,27.2],[88.1,27.9],[88.1,26.6],[86.5,26.5],[85,26.8],[84,27.4],[83,27.4],[81.8,27.9],[80.9,28.6],[80.1,28.9],[80.8,30.3],[79,31.2],[78.7,32.6],[79.4,33.3],[78.3,34.6],[77.8,35.5],[76,35.8],[74.5,34.8],[73.8,34.3],[74,32.9],[74.6,32],[74.5,31],[73.9,30],[73.2,29.4],[72.3,28.2],[71,27.6],[70.1,27.2],[69.6,26.6],[70.1,25.5],[71,24.6],[69.5,24.3]];
+const MK=.62,MX=(lon,lat)=>new THREE.Vector3((lon-81.5)*MK,0,-(lat-22.5)*MK);
+const inside=(x,y)=>{let c=false;for(let i=0,j=IND.length-1;i<IND.length;j=i++){const [xi,yi]=IND[i],[xj,yj]=IND[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+{const hot=[...IU.cities.map(c=>[c.lon,c.lat,1.0]),...IU.hubs.map(h=>[h[0],h[1],.45])];
+ for(let i=0;i<N;i++){let lon,lat;
+  if(i<N*.34){const h=hot[i%hot.length];do{lon=h[0]+gauss()*.55*h[2];lat=h[1]+gauss()*.55*h[2]}while(!inside(lon,lat))}
+  else if(i<N*.44){const k=Math.floor(Math.random()*IND.length),a=IND[k],b=IND[(k+1)%IND.length],t=Math.random();lon=a[0]+(b[0]-a[0])*t;lat=a[1]+(b[1]-a[1])*t}
+  else{do{lon=68+Math.random()*29.5;lat=8+Math.random()*28}while(!inside(lon,lat))}
+  const v=MX(lon,lat);aMap[i*3]=v.x;aMap[i*3+1]=Math.random()*.05;aMap[i*3+2]=v.z}}
+// ring around mic + sky shell
+for(let i=0;i<N;i++){const a=Math.random()*Math.PI*2,r=.42+Math.pow(Math.random(),1.6)*1.9;aRing[i*3]=Math.cos(a)*r;aRing[i*3+1]=MICHEAD.y+Math.sin(a)*r;aRing[i*3+2]=MICHEAD.z+(Math.random()-.5)*.5-.2;
+ const u=Math.random()*2-1,t=Math.random()*Math.PI*2,R=22+Math.random()*18,s=Math.sqrt(1-u*u);aSky[i*3]=Math.cos(t)*s*R;aSky[i*3+1]=Math.abs(u)*R*.7+2;aSky[i*3+2]=Math.sin(t)*s*R;aRand[i]=Math.random()}
+const pg=new THREE.BufferGeometry();
+pg.setAttribute('position',new THREE.BufferAttribute(aSeat.slice(),3));
+pg.setAttribute('aSeat',new THREE.BufferAttribute(aSeat,3));pg.setAttribute('aMap',new THREE.BufferAttribute(aMap,3));pg.setAttribute('aRing',new THREE.BufferAttribute(aRing,3));pg.setAttribute('aSky',new THREE.BufferAttribute(aSky,3));
+pg.setAttribute('aRand',new THREE.BufferAttribute(aRand,1));pg.setAttribute('aRow',new THREE.BufferAttribute(aRow,1));
+const U={uTime:{value:0},uBlend:{value:0},uA:{value:0},uB:{value:0},uAudio:{value:0},uLit:{value:0},uSize:{value:small?.1:.085},uPix:{value:PIX},uMapY:{value:0},
+  uC0:{value:new THREE.Color('#8f78d8')},uC1:{value:new THREE.Color('#3de0ff')},uC2:{value:new THREE.Color('#ff3d9a')},uC3:{value:new THREE.Color('#8a86c8')}};
+const pmat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:`
+uniform float uTime,uBlend,uAudio,uLit,uSize,uPix,uMapY;uniform int uA,uB;uniform vec3 uC0,uC1,uC2,uC3;
+attribute vec3 aSeat,aMap,aRing,aSky;attribute float aRand,aRow;varying vec3 vCol;
+vec3 tg(int i){
+  if(i==0)return aSeat;
+  if(i==1)return aMap+vec3(0.,uMapY,0.);
+  if(i==2){vec2 d=aRing.xy-vec2(0.,${MICHEAD.y.toFixed(2)});float a=atan(d.y,d.x);float r=length(d);
+    r+=uAudio*(.25+aRand*1.1)*(.6+.4*sin(a*7.+uTime*7.+aRand*6.));r+=.05*sin(uTime*1.5+aRand*20.);
+    return vec3(cos(a)*r,${MICHEAD.y.toFixed(2)}+sin(a)*r,aRing.z);}
+  return aSky;}
+vec3 cl(int i){if(i==0)return uC0;if(i==1)return uC1;if(i==2)return uC2;return uC3;}
+void main(){
+  float s=aRand*.35;float b=smoothstep(s,s+.65,uBlend);
+  vec3 p=mix(tg(uA),tg(uB),b);
+  p.y+=sin(b*3.14159)*(.5+aRand*2.6);
+  p+=vec3(sin(uTime*.7+aRand*40.),cos(uTime*.9+aRand*30.),sin(uTime*.5+aRand*20.))*.018;
+  float seat=(uA==0?1.-b:0.)+(uB==0?b:0.);
+  float ring=(uA==2?1.-b:0.)+(uB==2?b:0.);
+  float mapn=(uA==1?1.-b:0.)+(uB==1?b:0.);
+  float lit=clamp(uLit*1.8-aRow*.8,0.,1.)*seat;
+  vec3 c=mix(cl(uA),cl(uB),b);
+  c=mix(c,vec3(1.,.82,.5)*1.8,lit);
+  c=mix(c,mix(vec3(1.,.24,.6),vec3(1.,.8,.4),clamp(uAudio*1.4,0.,1.))*(1.+uAudio),ring*clamp(uAudio*2.,0.,1.));
+  vCol=c*(.7+.3*sin(uTime*2.+aRand*60.));
+  vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+  gl_PointSize=uSize*(1.+lit*.9+ring*uAudio*.8+mapn*1.1)*uPix*(300./-mv.z);
+}`,
+fragmentShader:`varying vec3 vCol;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,0.,d);gl_FragColor=vec4(vCol*a,a);}`});
+const pts=new THREE.Points(pg,pmat);pts.frustumCulled=false;scene.add(pts);
+
+/* ---------- post ---------- */
+let composer=null;
+if(!small){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));
+  const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),.5,.45,.42);composer.addPass(bloom);composer.addPass(new OutputPass());}
+
+/* ---------- section keyframes ---------- */
+const SECS=['hero','community','speak','arena','circles','curtain'].map(id=>document.getElementById(id));
+const TGT=[0,1,2,3,3,0];
+const KF=[
+  {p:[0,3.3,12.2],l:[0,.95,0],dx:2.1,st:1},
+  {p:[0,15.5,9.5],l:[0,0,.6],dx:4.6,st:0},
+  {p:[0,1.85,4.9],l:[0,1.72,0],dx:1.25,st:1},
+  {p:[7.5,6.6,12],l:[0,3.7,0],dx:3.2,st:0},
+  {p:[0,3.4,13.5],l:[0,1.3,0],dx:3.6,st:0},
+  {p:[0,3.4,12.5],l:[0,1.2,0],dx:0,st:1}
+];
+let S=0,mx=0,my=0,smx=0,smy=0,audio=0,audioT=0,lit=0,litT=0;
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1},{passive:true});
+function targetState(){const y=scrollY+innerHeight*.5;let i=0;for(let k=0;k<SECS.length;k++)if(SECS[k].offsetTop<=y)i=k;
+  if(i>=SECS.length-1)return SECS.length-1;const s=SECS[i],f=(y-s.offsetTop)/s.offsetHeight;const t=Math.min(1,Math.max(0,(f-.7)/.3));return i+t*t*(3-2*t)}
+
+/* ---------- labels ---------- */
+const LB=document.getElementById('labels');
+const labs=[];
+const mkLab=(cls,html,pos,sec,extra)=>{const e=document.createElement('div');e.className='lab '+cls;e.innerHTML=html;LB.appendChild(e);const o={e,pos,sec,...extra};labs.push(o);return o};
+IU.cities.forEach(c=>{const o=mkLab('city',`<i></i><span><b>${c.n}</b><em>${c.d}</em></span>`,MX(c.lon,c.lat),1,{k:c.k});o.e.addEventListener('click',()=>window.pickCity&&window.pickCity(c.k))});
+const stepLabs=steps.map((m,i)=>mkLab('step',IU.ranks[i][0],m.position,3));
+const planLabs=pl.map((p,i)=>mkLab('planet',`<b style="color:${IU.planets[i].c}">${IU.planets[i].n}</b>`,p.g.position,4,{k:p.k}));
+const tmpV=new THREE.Vector3();
+
+/* ---------- api for the page ---------- */
+let focusCity=null;
+window.S3={
+  setAudio:v=>{audioT=v},
+  setLit:v=>{litT=v},
+  setStair:(l,p)=>{stairLvl=l;stairPaused=p},
+  focusPlanet:k=>{focusP=k},
+  focusCity:k=>{focusCity=k},
+  state:()=>[S,targetState()]
+};
+
+/* ---------- GLB slots ---------- */
+const loader=new GLTFLoader();
+const fit=(obj,size,center=true)=>{const b=new THREE.Box3().setFromObject(obj),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());const k=size/Math.max(s.x,s.y,s.z);obj.scale.multiplyScalar(k);obj.position.sub(c.multiplyScalar(k));if(!center)obj.position.y+=s.y*k/2;const w=new THREE.Group();w.add(obj);return w};
+const place={
+  stage:o=>{const w=fit(o,9.5,false);stage.add(w);floorBuilt.visible=false},
+  mic:o=>{const w=fit(o,.42);w.position.y=.16;headGrp.add(w);head.visible=grille.visible=body.visible=false},
+  spot:o=>{const w=fit(o,.7);w.position.copy(spot.position);w.lookAt(MICHEAD);stage.add(w);fixture.visible=false},
+  trophy:o=>{const w=fit(o,1.3,false);trophyGrp.add(w);cup.visible=false},
+  podium:o=>{const w=fit(o,7.2,false);podBase.add(w);pod.visible=false}
+};
+IU.models.forEach(m=>{loader.loadAsync(m.f).then(g=>{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=false}});place[m.k](g.scene);window.markModel&&window.markModel(m.k,true)}).catch(()=>{})});
+
+/* ---------- loop ---------- */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();composer&&composer.setSize(w,h)}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();const cp=new THREE.Vector3(),cl=new THREE.Vector3(),pa=new THREE.Vector3(),pb=new THREE.Vector3();
+const lerp=(a,b,t)=>a+(b-a)*t;
+function frame(){
+  const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime*(reduce?.25:1);
+  S+=(targetState()-S)*Math.min(1,dt*3.5);
+  const A=Math.min(5,Math.floor(S)),B=Math.min(5,A+1),f=S-A;
+  const wide=innerWidth>900,zoom=innerWidth<600?1.28:innerWidth<900?1.12:1;
+  const ka=KF[A],kb=KF[B];
+  const dxa=wide?ka.dx:0,dxb=wide?kb.dx:0;
+  pa.set(ka.p[0]-dxa,ka.p[1],ka.p[2]*zoom);pb.set(kb.p[0]-dxb,kb.p[1],kb.p[2]*zoom);cp.lerpVectors(pa,pb,f);
+  pa.set(ka.l[0]-dxa,ka.l[1],ka.l[2]);pb.set(kb.l[0]-dxb,kb.l[1],kb.l[2]);cl.lerpVectors(pa,pb,f);
+  smx+=(mx-smx)*.05;smy+=(my-smy)*.05;
+  cam.position.set(cp.x+smx*.5,cp.y-smy*.25,cp.z);cam.lookAt(cl);
+  const vis=i=>Math.max(0,1-Math.abs(S-i));
+  // particles
+  U.uA.value=TGT[A];U.uB.value=TGT[B];U.uBlend.value=TGT[A]===TGT[B]?0:f;U.uTime.value=t;
+  audio+=(audioT-audio)*Math.min(1,dt*12);U.uAudio.value=audio;
+  lit+=(litT-lit)*Math.min(1,dt*5);U.uLit.value=Math.max(lit,vis(5)*.9);
+  // stage
+  const stv=Math.max(vis(0),vis(2),vis(5));
+  stage.position.y=-(1-stv)*14;stage.visible=stv>.12;
+  spotTarget.position.set(MICHEAD.x+smx*.9*vis(0),MICHEAD.y,MICHEAD.z);cone.lookAt(spotTarget.getWorldPosition(tmpV));cone.rotateX(-Math.PI/2);
+  coneMat.uniforms.uI.value=.8+audio*1.2;spot.intensity=90*(1+audio*.8+lit*.4);
+  arches.forEach((a,i)=>{a.material.emissiveIntensity=1.5+Math.sin(t*1.3+i)*.3+audio*2.5+lit*1.5});
+  headGrp.rotation.z=Math.sin(t*.6)*.02;
+  // stair
+  const sv=vis(3);stair.visible=sv>.12;stair.position.y=-(1-sv)*12;stair.rotation.y=t*.05;
+  steps.forEach((m,i)=>{m.material.emissiveIntensity=lerp(m.material.emissiveIntensity,i<=stairLvl?(i===stairLvl?.9:.35):.03,.08)});
+  const cs=steps[stairLvl].position;cert.position.set(cs.x,cs.y+.75+Math.sin(t*2)*.08,cs.z);cert.rotation.y=t*.8;
+  certMat.emissive.set(stairPaused?'#a77dff':'#ffc857');stairLight.position.set(cs.x,cs.y+1.2,cs.z);stairLight.color.set(stairPaused?'#a77dff':'#ffc857');
+  trophyGrp.rotation.y=t*.6;gold.emissiveIntensity=stairLvl===5?1.4:.3;
+  // planets
+  const pv=vis(4);planets.visible=pv>.12;planets.position.y=-(1-pv)*12+1.2;
+  pl.forEach((p,i)=>{const a=p.ph+t*.12;const on=focusP===p.k,off=focusP&&!on;
+    tmpV.set(Math.cos(a)*(off?7.5:4.4),Math.sin(a*2)*.35+(off?1.5:0),Math.sin(a)*(off?7.5:4.4)*.6);if(on)tmpV.set(0,.2,2.6);
+    p.g.position.lerp(tmpV,.05);p.s=lerp(p.s,on?1.7:off?.55:1,.06);p.g.scale.setScalar(p.s);p.m.material.emissiveIntensity=lerp(p.m.material.emissiveIntensity,on?1.1:off?.08:.35,.06);
+    p.rg.rotation.z=t*.4;p.moons.forEach((mo,j)=>{const b=t*(.8+j*.3)+j*2;mo.position.set(Math.cos(b)*1.2,Math.sin(b*1.3)*.3,Math.sin(b)*1.2)})});
+  core.scale.setScalar(focusP?.5:1);
+  // labels
+  for(const o of labs){const v=vis(o.sec);if(v<.05){o.e.style.opacity=0;continue}
+    tmpV.copy(o.pos);
+    if(o.sec===3){stair.localToWorld(tmpV.copy(o.pos));tmpV.y+=.25}
+    if(o.sec===4){planets.localToWorld(tmpV.copy(o.pos));tmpV.y+=.95*(pl.find(p=>p.k===o.k)||{s:1}).s}
+    tmpV.project(cam);if(tmpV.z>1){o.e.style.opacity=0;continue}
+    const x=(tmpV.x*.5+.5)*innerWidth,y=(-tmpV.y*.5+.5)*innerHeight;
+    o.e.style.transform=`translate(${x}px,${y}px) translate(${o.sec===1?'-5px,-50%':'-50%,-50%'})`;
+    let op=v;if(o.sec===4&&focusP&&focusP!==o.k)op*=.25;o.e.style.opacity=op;
+    if(o.sec===1)o.e.classList.toggle('act',focusCity===o.k);
+    if(o.sec===3)o.e.classList.toggle('cur',stepLabs.indexOf(o)===stairLvl)}
+  composer?composer.render():renderer.render(scene,cam);
+  requestAnimationFrame(frame);
+}
+frame();
+requestAnimationFrame(()=>canvas.classList.add('on'));
+}
+</script>
+</body>
+</html>
